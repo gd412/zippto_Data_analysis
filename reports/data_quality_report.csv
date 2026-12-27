@@ -1,0 +1,8 @@
+Issue,Affected Rows,Fix Applied,Unresolved Issues
+Duplicate order IDs,0,Normalised and deduplicated by order ID,0
+Inconsistent city names,102359,Standardised and validated using store master,0
+UTC timestamps,102224,Converted UTC to IST,0
+Incorrect hour-band classification,17710,Recalculated night and day classification,0
+Test orders,900,Excluded test transactions,0
+Cancelled orders,8661,Excluded cancelled transactions,0
+Separate refund records,10005,Aggregated and linked to original orders,0

@@ -1,0 +1,4 @@
+Model,MAE,RMSE
+Naive Forecast,90.2,117.8
+3-Week Moving Average,100.67,145.17
+Historical Mean,174.61,187.35

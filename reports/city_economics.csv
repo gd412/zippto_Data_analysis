@@ -1,0 +1,5 @@
+city,orders,variable_margin,store_cost,margin_per_order,total_margin,break_even_orders,required_growth_pct
+Bengaluru,10070,49.39,515200.0,-1.77,-17815.72,10431.0,3.58
+Gurugram,5239,47.68,515200.0,-50.65,-265379.95,10805.0,106.24
+Hyderabad,5061,49.65,515200.0,-52.14,-263896.17,10376.0,105.02
+Mumbai,8973,48.01,515200.0,-9.41,-84421.58,10732.0,19.6

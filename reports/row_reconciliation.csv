@@ -1,0 +1,6 @@
+Stage,Rows
+Raw records,340249
+After duplicate removal,336547
+After test order removal,335647
+After cancellation exclusion,326986
+Final delivered orders,316981

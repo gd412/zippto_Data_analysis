@@ -1,0 +1,135 @@
+Question,Answer,SQL_Query
+1,"[{""delivered_orders"":316981}]","SELECT COUNT(*) AS delivered_orders
+        FROM all_orders"
+2,"[{""city"":""Bengaluru"",""net_gmv"":32123771.7399999984,""city_rank"":1},{""city"":""Mumbai"",""net_gmv"":29164027.4899999984,""city_rank"":2},{""city"":""Gurugram"",""net_gmv"":17017372.6600000001,""city_rank"":3},{""city"":""Hyderabad"",""net_gmv"":16815852.5199999996,""city_rank"":4}]","SELECT
+            city,
+            ROUND(SUM(net_gmv), 2) AS net_gmv,
+            RANK() OVER (
+                ORDER BY SUM(net_gmv) DESC
+            ) AS city_rank
+        FROM post_orders
+        GROUP BY city
+        ORDER BY city_rank"
+3,"[{""night_order_share_pct"":16.89}]","SELECT
+            ROUND(
+                100.0 * AVG(
+                    CASE WHEN hour_band = 'Night'
+                    THEN 1.0 ELSE 0.0 END
+                ), 2
+            ) AS night_order_share_pct
+        FROM post_orders"
+4,"[{""hour_band"":""Day"",""aov"":575.3},{""hour_band"":""Night"",""aov"":475.08}]","SELECT
+            hour_band,
+            ROUND(AVG(gmv), 2) AS aov
+        FROM post_orders
+        GROUP BY hour_band"
+5,"[{""hour_band"":""Day"",""on_time_pct"":66.58},{""hour_band"":""Night"",""on_time_pct"":80.31}]","SELECT
+            hour_band,
+            ROUND(
+                100.0 * AVG(
+                    CASE
+                        WHEN delivered_minutes <= promised_minutes
+                        THEN 1.0 ELSE 0.0
+                    END
+                ), 2
+            ) AS on_time_pct
+        FROM post_orders
+        GROUP BY hour_band"
+6,"[{""hour_band"":""Day"",""orders"":144383,""revenue_per_order"":138.99,""rider_per_order"":34.81,""packaging_per_order"":7.0,""store_cost_per_order"":0.0,""margin_per_order"":97.17},{""hour_band"":""Night"",""orders"":29343,""revenue_per_order"":113.71,""rider_per_order"":58.0,""packaging_per_order"":7.0,""store_cost_per_order"":70.23,""margin_per_order"":-21.52}]","SELECT
+            hour_band,
+            COUNT(*) AS orders,
+            ROUND(AVG(net_revenue), 2) AS revenue_per_order,
+            ROUND(AVG(rider_cost), 2) AS rider_per_order,
+            ROUND(AVG(packaging_cost), 2) AS packaging_per_order,
+            ROUND(AVG(store_cost), 2) AS store_cost_per_order,
+            ROUND(
+                AVG(contribution_margin), 2
+            ) AS margin_per_order
+        FROM post_orders
+        GROUP BY hour_band"
+7,"[{""city"":""Hyderabad"",""night_margin_per_order"":-52.14}]","SELECT
+            city,
+            ROUND(
+                AVG(contribution_margin), 2
+            ) AS night_margin_per_order
+        FROM post_orders
+        WHERE hour_band = 'Night'
+        GROUP BY city
+        ORDER BY AVG(contribution_margin)
+        LIMIT 1"
+8,"[{""total_night_customers"":8968,""repeat_customers"":7687,""repeat_rate_pct"":85.72}]","WITH night_customers AS (
+            SELECT
+                customer_id,
+                COUNT(*) AS night_orders
+            FROM post_orders
+            WHERE hour_band = 'Night'
+            GROUP BY customer_id
+        )
+        SELECT
+            COUNT(*) AS total_night_customers,
+            SUM(
+                CASE WHEN night_orders >= 2
+                THEN 1 ELSE 0 END
+            ) AS repeat_customers,
+            ROUND(
+                100.0 * AVG(
+                    CASE WHEN night_orders >= 2
+                    THEN 1.0 ELSE 0.0 END
+                ), 2
+            ) AS repeat_rate_pct
+        FROM night_customers"
+9,"[{""hour_band"":""Day"",""refund_rate_pct"":1.81},{""hour_band"":""Night"",""refund_rate_pct"":2.72}]","SELECT
+            hour_band,
+            ROUND(
+                100.0 * SUM(refund_amount) /
+                SUM(gmv), 2
+            ) AS refund_rate_pct
+        FROM post_orders
+        GROUP BY hour_band"
+10,"[{""duplicates_removed"":3702}]","SELECT value AS duplicates_removed
+        FROM audit
+        WHERE metric = 'duplicates_removed'"
+11,"[{""raw_utc_rows"":102224}]","SELECT value AS raw_utc_rows
+        FROM audit
+        WHERE metric = 'raw_utc_rows'"
+12,"[{""experiment_group"":""control"",""assigned_users"":20902,""total_night_orders"":13589,""orders_per_user"":0.6501,""lift_pct"":14.85},{""experiment_group"":""free_delivery"",""assigned_users"":21098,""total_night_orders"":15754,""orders_per_user"":0.7467,""lift_pct"":14.85}]","WITH customer_orders AS (
+            SELECT
+                customer_id,
+                COUNT(*) AS night_orders
+            FROM post_orders
+            WHERE hour_band = 'Night'
+            GROUP BY customer_id
+        ),
+        group_metrics AS (
+            SELECT
+                e.experiment_group,
+                COUNT(*) AS assigned_users,
+                SUM(
+                    COALESCE(c.night_orders, 0)
+                ) AS total_night_orders,
+                AVG(
+                    COALESCE(c.night_orders, 0)
+                ) AS orders_per_user
+            FROM experiment e
+            LEFT JOIN customer_orders c
+                ON e.customer_id = c.customer_id
+            GROUP BY e.experiment_group
+        )
+        SELECT
+            experiment_group,
+            assigned_users,
+            total_night_orders,
+            ROUND(orders_per_user, 4) AS orders_per_user,
+            ROUND(
+                100.0 * (
+                    (SELECT orders_per_user
+                     FROM group_metrics
+                     WHERE experiment_group = 'free_delivery')
+                    /
+                    (SELECT orders_per_user
+                     FROM group_metrics
+                     WHERE experiment_group = 'control')
+                    - 1
+                ), 2
+            ) AS lift_pct
+        FROM group_metrics"
